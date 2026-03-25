@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Retro Mission 🚀</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:ital,wght@0,400;0,600;1,400&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;background:#07071a;touch-action:none;}
+canvas{display:block;position:absolute;top:0;left:0;}
+#ui{position:absolute;inset:0;pointer-events:none;}
+
+/* ── OVERLAY SCREENS ── */
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;pointer-events:all;}
+.ov.show{display:flex;}
+.panel{background:rgba(10,10,35,0.96);border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:24px 22px;width:100%;max-width:400px;}
+h1{font-family:'Orbitron',monospace;font-size:clamp(24px,5vw,38px);font-weight:900;line-height:1.1;}
+h2{font-family:'Orbitron',monospace;font-size:clamp(16px,3.5vw,24px);font-weight:700;line-height:1.2;}
+.sub{font-family:'Exo 2',sans-serif;font-size:clamp(12px,2.5vw,15px);color:#8899cc;line-height:1.7;margin:10px 0;}
+.tag{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:'Orbitron',monospace;}
+
+input[type=text]{font-family:'Exo 2',sans-serif;font-size:14px;padding:11px 16px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);border-radius:10px;color:#fff;width:100%;margin-bottom:12px;outline:none;}
+input[type=text]:focus{border-color:#ffd700;}
+
+.btn{font-family:'Orbitron',monospace;font-size:12px;letter-spacing:1px;padding:13px 24px;border-radius:10px;border:none;cursor:pointer;transition:all 0.2s;display:inline-block;text-transform:uppercase;}
+.btn-gold{background:#ffd700;color:#1a1000;font-weight:700;}
+.btn-gold:hover{background:#ffe433;transform:scale(1.03);}
+.btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.2);color:#ccc;}
+.btn-ghost:hover{border-color:#fff;color:#fff;}
+.btn-block{display:block;width:100%;margin-top:8px;}
+
+/* ── HUD ── */
+#hud{position:absolute;top:0;left:0;right:0;height:44px;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid rgba(255,255,255,0.08);}
+#hud.show{display:flex;}
+.hud-item{font-family:'Orbitron',monospace;font-size:9px;color:#8899cc;letter-spacing:1px;}
+.hud-item span{display:block;font-size:13px;color:#fff;}
+.hud-stages{display:flex;gap:6px;align-items:center;}
+.hstage{width:30px;height:6px;border-radius:3px;background:rgba(255,255,255,0.1);transition:all 0.4s;}
+.hstage.done{opacity:0.5;}
+.hstage.active{box-shadow:0 0 8px currentColor;}
+
+/* ── STAGE INTRO ── */
+#ov-intro .emoji{font-size:52px;margin-bottom:12px;}
+#ov-intro .stage-desc{font-size:12px;color:#6688bb;margin:8px 0 16px;line-height:1.7;font-family:'Exo 2',sans-serif;}
+
+/* ── RESULT ── */
+#ov-result .big-emoji{font-size:56px;margin-bottom:8px;}
+.result-stars{font-size:32px;letter-spacing:6px;margin:8px 0;}
+.retro-insight{background:rgba(255,255,255,0.05);border-left:3px solid #ffd700;padding:12px 14px;border-radius:0 8px 8px 0;text-align:left;font-family:'Exo 2',sans-serif;font-size:13px;line-height:1.8;color:#ccd;margin:14px 0;}
+.retro-insight strong{color:#ffd700;font-size:11px;letter-spacing:1px;display:block;margin-bottom:4px;font-family:'Orbitron',monospace;}
+
+/* ── FINAL ── */
+#ov-final .score-big{font-family:'Orbitron',monospace;font-size:clamp(40px,10vw,64px);font-weight:900;color:#ffd700;}
+.stage-recap{display:flex;flex-direction:column;gap:6px;margin:14px 0;text-align:left;}
+.recap-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(255,255,255,0.04);border-radius:8px;}
+.recap-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.recap-text{flex:1;font-size:12px;font-family:'Exo 2',sans-serif;color:#aac;}
+.recap-pts{font-family:'Orbitron',monospace;font-size:12px;color:#ffd700;}
+
+/* ── TOAST ── */
+#toast{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);padding:9px 18px;border-radius:10px;font-family:'Orbitron',monospace;font-size:10px;letter-spacing:1px;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap;z-index:999;}
+
+/* ── INSTRUCTION BAR ── */
+#instr{position:absolute;bottom:0;left:0;right:0;height:48px;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;border-top:1px solid rgba(255,255,255,0.06);}
+#instr.show{display:flex;}
+#instr-text{font-family:'Exo 2',sans-serif;font-size:13px;color:#aac;font-style:italic;}
+
+/* ── TIMER ARC ── */
+#timer-svg{position:absolute;top:6px;right:16px;display:none;}
+#timer-svg.show{display:block;}
+</style>
+</head>
+<body>
+
+<!-- Game canvas -->
+<canvas id="gc"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-item">CREW<span id="h-name">—</span></div>
+  <div class="hud-stages" id="h-stages"></div>
+  <div class="hud-item" style="text-align:right;">SCORE<span id="h-score">0</span></div>
+</div>
+
+<!-- Timer -->
+<svg id="timer-svg" width="44" height="44" viewBox="0 0 44 44">
+  <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3"/>
+  <circle id="timer-arc" cx="22" cy="22" r="18" fill="none" stroke="#ffd700" stroke-width="3"
+    stroke-dasharray="113" stroke-dashoffset="0" stroke-linecap="round"
+    transform="rotate(-90 22 22)" style="transition:stroke-dashoffset 0.9s linear,stroke 0.5s;"/>
+  <text id="timer-text" x="22" y="27" text-anchor="middle" font-family="Orbitron,monospace" font-size="11" fill="#fff">30</text>
+</svg>
+
+<!-- Instruction bar -->
+<div id="instr"><div id="instr-text"></div></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ══════════ SCREENS ══════════ -->
+
+<!-- Title -->
+<div class="ov show" id="ov-title">
+  <div class="panel">
+    <div style="font-size:48px;margin-bottom:8px;">🛸</div>
+    <h1 style="color:#ffd700;">RETRO<br>MISSION</h1>
+    <div class="sub">5 mini-games. 5 stages of a retrospective.<br>Save the satellite. Learn to run retros.</div>
+    <input type="text" id="inp-name" placeholder="YOUR NAME" maxlength="12" autocomplete="off"/>
+    <input type="text" id="inp-team" placeholder="TEAM CODE (same for group)" maxlength="16" autocomplete="off"/>
+    <button class="btn btn-gold btn-block" onclick="beginGame()">LAUNCH MISSION ↗</button>
+    <div style="font-size:10px;color:#446;margin-top:12px;letter-spacing:1px;font-family:'Exo 2',sans-serif;">
+      Each stage = a different mini-game mechanic<br>
+      Discuss with your team as you play!
+    </div>
+  </div>
+</div>
+
+<!-- Stage Intro -->
+<div class="ov" id="ov-intro">
+  <div class="panel">
+    <div class="emoji" id="intro-emoji">🌡️</div>
+    <div class="tag" id="intro-tag" style="color:#ffd700;margin-bottom:8px;">STAGE 1 OF 5</div>
+    <h2 id="intro-title">Set the Stage</h2>
+    <div class="stage-desc" id="intro-desc"></div>
+    <div style="background:rgba(255,215,0,0.08);border-radius:10px;padding:12px 14px;margin-bottom:16px;">
+      <div style="font-size:10px;letter-spacing:2px;color:#ffd700;font-family:'Orbitron',monospace;margin-bottom:6px;">🎮 YOUR MISSION</div>
+      <div style="font-size:13px;color:#dde;font-family:'Exo 2',sans-serif;line-height:1.7;" id="intro-mechanic"></div>
+    </div>
+    <button class="btn btn-gold btn-block" id="intro-btn" onclick="launchStage()">PLAY →</button>
+  </div>
+</div>
+
+<!-- Stage Result -->
+<div class="ov" id="ov-result">
+  <div class="panel">
+    <div class="big-emoji" id="res-emoji">🎉</div>
+    <h2 id="res-title" style="color:#ffd700;">Stage Clear!</h2>
+    <div class="result-stars" id="res-stars">★★★</div>
+    <div class="retro-insight">
+      <strong>RETRO INSIGHT</strong>
+      <span id="res-insight"></span>
+    </div>
+    <div style="font-family:'Orbitron',monospace;font-size:20px;color:#ffd700;margin-bottom:14px;" id="res-score">+300 PTS</div>
+    <button class="btn btn-gold btn-block" id="res-next" onclick="nextStage()">NEXT STAGE →</button>
+  </div>
+</div>
+
+<!-- Final -->
+<div class="ov" id="ov-final">
+  <div class="panel" style="overflow-y:auto;max-height:90vh;">
+    <div style="font-size:44px;margin-bottom:6px;">🏆</div>
+    <h2 style="color:#ffd700;margin-bottom:4px;">MISSION COMPLETE</h2>
+    <div class="score-big" id="final-score">0</div>
+    <div class="tag" style="color:#8899cc;margin-bottom:14px;">TOTAL SCORE</div>
+    <div class="stage-recap" id="final-recap"></div>
+    <div style="background:rgba(255,215,0,0.08);border-radius:10px;padding:12px 14px;text-align:left;margin-bottom:14px;">
+      <div style="font-size:10px;letter-spacing:2px;color:#ffd700;font-family:'Orbitron',monospace;margin-bottom:6px;">THE REAL MISSION</div>
+      <div style="font-size:13px;color:#ccd;font-family:'Exo 2',sans-serif;line-height:1.7;" id="final-message"></div>
+    </div>
+    <button class="btn btn-gold btn-block" onclick="playAgain()">PLAY AGAIN</button>
+    <button class="btn btn-ghost btn-block" onclick="showLB()">LEADERBOARD</button>
+    <div id="lb-area" style="display:none;margin-top:12px;text-align:left;"></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  CANVAS + RESIZE
+// ════════════════════════════════════════════════════════════
+const gc = document.getElementById('gc');
+const ctx = gc.getContext('2d');
+let W, H;
+function resize(){
+  W = gc.width = window.innerWidth;
+  H = gc.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ════════════════════════════════════════════════════════════
+//  STARS
+// ════════════════════════════════════════════════════════════
+let stars=[];
+function mkStars(){
+  stars=Array.from({length:200},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.2+0.2,a:Math.random()}));
+}
+mkStars();
+function drawStars(){
+  stars.forEach(s=>{
+    s.a=0.2+0.8*Math.abs(Math.sin(Date.now()*0.0005+s.x));
+    ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,255,255,${s.a})`;ctx.fill();
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════
+let G={name:'',team:'',stage:0,score:0,stageScores:[],stageStars:[]};
+let scores=[];try{scores=JSON.parse(localStorage.getItem('rmScores')||'[]');}catch(e){}
+let gameActive=false,animId=null;
+
+// ════════════════════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════════════════════
+function showOv(id){
+  document.querySelectorAll('.ov').forEach(o=>o.classList.remove('show'));
+  if(id)document.getElementById(id).classList.add('show');
+}
+function toast(msg,color='#ffd700'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=color;t.style.color='#111';
+  t.style.opacity='1';clearTimeout(t._t);
+  t._t=setTimeout(()=>t.style.opacity='0',1800);
+}
+function setInstr(txt){
+  const el=document.getElementById('instr');
+  el.classList.toggle('show',!!txt);
+  document.getElementById('instr-text').textContent=txt||'';
+}
+function stopGame(){
+  gameActive=false;
+  if(animId){cancelAnimationFrame(animId);animId=null;}
+  stopTimer();
+  setInstr('');
+  document.getElementById('timer-svg').classList.remove('show');
+}
+
+// ── Timer ──
+let timerSecs=0,timerMax=0,timerCb=null,timerInt=null;
+function startTimer(secs,onEnd){
+  timerSecs=timerMax=secs;timerCb=onEnd;
+  clearInterval(timerInt);
+  const arc=document.getElementById('timer-arc');
+  const txt=document.getElementById('timer-text');
+  document.getElementById('timer-svg').classList.add('show');
+  const update=()=>{
+    const pct=timerSecs/timerMax;
+    arc.style.strokeDashoffset=(1-pct)*113;
+    arc.style.stroke=timerSecs<=5?'#ff4444':timerSecs<=10?'#ffaa00':'#ffd700';
+    txt.textContent=timerSecs;
+    if(timerSecs<=0){clearInterval(timerInt);document.getElementById('timer-svg').classList.remove('show');if(timerCb)timerCb();}
+    else timerSecs--;
+  };
+  update();
+  timerInt=setInterval(update,1000);
+}
+function stopTimer(){clearInterval(timerInt);document.getElementById('timer-svg').classList.remove('show');}
+function updateHUD(){
+  document.getElementById('h-score').textContent=G.score;
+  const wrap=document.getElementById('h-stages');
+  const COLS=['#ff6b8a','#4ecdc4','#ffd700','#6bcb77','#c77dff'];
+  wrap.innerHTML=Array.from({length:5},(_,i)=>`<div class="hstage ${i<G.stage?'done':i===G.stage?'active':''}" style="background:${i<=G.stage?COLS[i]:'rgba(255,255,255,0.1)'};${i===G.stage?'box-shadow:0 0 8px '+COLS[i]:''};"></div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════
+//  STAGE DEFINITIONS
+// ════════════════════════════════════════════════════════════
+const STAGE_DEF=[
+  {
+    emoji:'🌡️',color:'#ff6b8a',
+    title:'Set the Stage',
+    desc:'Before any data gets collected, the team needs to feel safe. As the facilitator, your job is to warm the room — get every voice in early, lower the guards.',
+    mechanic:'Crew members are floating away from the satellite! TAP each crew member before they drift off screen to "check them in". Catch all 6 before the timer runs out. Each crew member has a feeling — you need to hear it!',
+    insight:'A check-in takes 3 minutes and changes everything. When every voice is heard in the first 5 minutes, people stay engaged for the whole retro. Missing one crew member = losing one voice.',
+    play: stage1
+  },
+  {
+    emoji:'📡',color:'#4ecdc4',
+    title:'Gather Data',
+    desc:'Build a shared, factual picture of what happened. In Kanban, your board is full of data — blocked cards, WIP breaches, aged items. Collect facts, not feelings.',
+    mechanic:'Data signals are pinging off the satellite! Some are real facts (GREEN), some are opinions (RED). TAP only the green fact signals before they fade. Opinions will hurt your score!',
+    insight:'The Kanban board IS your data. "Cards were blocked for 5 days" = fact. "The team was lazy" = opinion. Facts create shared understanding. Opinions create arguments. Collect the right signals.',
+    play: stage2
+  },
+  {
+    emoji:'🔍',color:'#ffd700',
+    title:'Generate Insights',
+    desc:'Don\'t jump to solutions. Ask WHY until it hurts a little. The real root cause is always deeper than the first answer.',
+    mechanic:'Drill through the layers of the problem! Each layer reveals a deeper cause. TAP the drill to keep boring down. Stop too early and you\'ll miss the root cause. Hit the CORE to unlock the real insight!',
+    insight:'Teams always want to solve the first answer they find. "External teams are slow" feels like a cause — but WHY are external teams slow? Deeper answers = better actions. The discomfort means you\'re close.',
+    play: stage3
+  },
+  {
+    emoji:'🎯',color:'#6bcb77',
+    title:'Decide What to Do',
+    desc:'Pick ONE thing. Name one owner. One deadline. Most retros fail because teams try to fix everything and end up fixing nothing.',
+    mechanic:'Action items are spinning around the satellite! But you only have ONE repair beam charge. AIM carefully and FIRE at the highest-impact action before it spins past. Choose wisely — you can\'t undo it!',
+    insight:'One owned action beats ten forgotten commitments. In Kanban: if the action isn\'t a card on the board with a name on it, it doesn\'t exist. The hardest facilitation move is helping the team say no to 9 things.',
+    play: stage4
+  },
+  {
+    emoji:'🌟',color:'#c77dff',
+    title:'Close the Retrospective',
+    desc:'How the team leaves determines whether they\'ll come back honestly next time. The last 2 minutes are the most important.',
+    mechanic:'Guide your crew back to the station! Each crew member floats toward a word that describes how they feel leaving the retro. TAP a crew member, then TAP their matching word to complete the check-out. Get everyone home!',
+    insight:'The check-out mirrors the check-in and closes the loop. Hearing "lighter" or "hopeful" after a retro tells you it worked. Hearing "same as before" tells you something needs to change. The close makes the next retro possible.',
+    play: stage5
+  }
+];
+
+// ════════════════════════════════════════════════════════════
+//  FLOW
+// ════════════════════════════════════════════════════════════
+function beginGame(){
+  const n=document.getElementById('inp-name').value.trim();
+  const t=document.getElementById('inp-team').value.trim();
+  if(!n){toast('Enter your name!','#ff4444');return;}
+  if(!t){toast('Enter a team code!','#ff4444');return;}
+  G={name:n,team:t,stage:0,score:0,stageScores:[],stageStars:[]};
+  document.getElementById('h-name').textContent=n.slice(0,10).toUpperCase();
+  document.getElementById('hud').classList.add('show');
+  showIntro(0);
+}
+
+function showIntro(idx){
+  stopGame();
+  updateHUD();
+  const s=STAGE_DEF[idx];
+  document.getElementById('intro-emoji').textContent=s.emoji;
+  document.getElementById('intro-tag').textContent=`STAGE ${idx+1} OF 5`;
+  document.getElementById('intro-tag').style.color=s.color;
+  document.getElementById('intro-title').textContent=s.title;
+  document.getElementById('intro-title').style.color=s.color;
+  document.getElementById('intro-desc').textContent=s.desc;
+  document.getElementById('intro-mechanic').textContent=s.mechanic;
+  document.getElementById('intro-btn').style.background=s.color;
+  showOv('ov-intro');
+  // draw idle stars
+  (function idle(){if(!gameActive){ctx.fillStyle='#07071a';ctx.fillRect(0,0,W,H);drawStars();requestAnimationFrame(idle);}})();
+}
+
+function launchStage(){
+  showOv(null);
+  gameActive=true;
+  STAGE_DEF[G.stage].play();
+}
+
+function stageComplete(pts,stars){
+  stopGame();
+  G.score+=pts;G.stageScores.push(pts);G.stageStars.push(stars);
+  updateHUD();
+  const s=STAGE_DEF[G.stage];
+  document.getElementById('res-emoji').textContent=stars===3?'🎉':stars===2?'👍':'💪';
+  document.getElementById('res-title').textContent=stars===3?'PERFECT!':stars===2?'STAGE CLEAR!':'KEEP GOING!';
+  document.getElementById('res-title').style.color=s.color;
+  document.getElementById('res-stars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  document.getElementById('res-stars').style.color=s.color;
+  document.getElementById('res-insight').textContent=s.insight;
+  document.getElementById('res-score').textContent='+'+pts+' PTS';
+  const nb=document.getElementById('res-next');
+  if(G.stage>=4){nb.textContent='SEE RESULTS →';nb.onclick=showFinal;}
+  else{nb.textContent=`NEXT: STAGE ${G.stage+2} →`;nb.onclick=nextStage;}
+  nb.style.background=s.color;
+  showOv('ov-result');
+}
+
+function nextStage(){
+  G.stage++;
+  showIntro(G.stage);
+}
+
+// ════════════════════════════════════════════════════════════
+//  STAGE 1 — CREW CATCH (tap floating crew members)
+// ════════════════════════════════════════════════════════════
+function stage1(){
+  const GY=H-48,TOP=44;
+  const FEELINGS=['Anxious','Curious','Tired','Hopeful','Frustrated','Ready'];
+  const COLS=['#ff6b8a','#4ecdc4','#ffd700','#6bcb77','#ff9f43','#c77dff'];
+  const EMOJIS=['😰','🤔','😴','🙂','😤','💪'];
+  let caught=0,missed=0,shown=0;
+  let crew=[];
+  let particles=[];
+
+  setInstr('TAP the crew members before they drift away!');
+  startTimer(25,()=>{
+    stopGame();
+    const pts=caught*80+(missed===0?100:0);
+    const stars=caught>=5?3:caught>=3?2:1;
+    stageComplete(pts,stars);
+  });
+
+  function spawnCrew(){
+    if(!gameActive)return;
+    if(shown>=6)return;
+    const i=shown++;
+    const side=Math.random()<0.5?'left':'right';
+    crew.push({
+      x: side==='left'? -50 : W+50,
+      y: TOP+Math.random()*(GY-TOP-80)+40,
+      vx: side==='left'? 0.8+Math.random()*0.6 : -(0.8+Math.random()*0.6),
+      vy: (Math.random()-0.5)*0.4,
+      feeling: FEELINGS[i], emoji: EMOJIS[i], color: COLS[i],
+      r: 28, alive:true, wobble:Math.random()*Math.PI*2,
+      scale:1, alpha:1
+    });
+    if(shown<6)setTimeout(spawnCrew, 1800+Math.random()*1200);
+  }
+  setTimeout(spawnCrew,400);
+
+  function burst(x,y,color){
+    for(let i=0;i<12;i++)particles.push({x,y,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.5)*5-2,color,life:40,max:40});
+  }
+
+  // Input
+  function onTap(ex,ey){
+    if(!gameActive)return;
+    for(let c of crew){
+      if(!c.alive)continue;
+      const dx=ex-c.x,dy=ey-c.y;
+      if(Math.sqrt(dx*dx+dy*dy)<c.r+14){
+        c.alive=false;c.caught=true;caught++;
+        burst(c.x,c.y,c.color);
+        toast(`"${c.feeling}" — checked in! +80 pts`,c.color);
+        G.score+=80;updateHUD();
+        if(caught>=6){stopTimer();setTimeout(()=>stageComplete(caught*80+100,3),600);}
+        return;
+      }
+    }
+  }
+  gc.addEventListener('click',e=>onTap(e.offsetX,e.offsetY));
+  gc.addEventListener('touchstart',e=>{e.preventDefault();const r=gc.getBoundingClientRect();onTap(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top);},{passive:false});
+
+  // Draw satellite (decorative)
+  function drawSat(x,y){
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle='#334';ctx.fillRect(-20,-8,40,16);ctx.fillRect(-8,-20,16,40);
+    ctx.fillStyle='#4488cc';ctx.fillRect(-50,-5,30,10);ctx.fillRect(20,-5,30,10);
+    ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fillStyle='#aac';ctx.fill();
+    ctx.restore();
+  }
+
+  function loop(){
+    if(!gameActive)return;
+    ctx.fillStyle='#07071a';ctx.fillRect(0,0,W,H);
+    drawStars();
+
+    // Satellite
+    drawSat(W/2, TOP+30);
+    ctx.font='10px Orbitron';ctx.fillStyle='rgba(255,255,255,0.3)';
+    ctx.textAlign='center';ctx.fillText('SATELLITE KAN-01',W/2,TOP+60);
+
+    // Crew
+    crew.forEach(c=>{
+      if(!c.alive)return;
+      c.x+=c.vx;c.y+=c.vy+Math.sin(Date.now()*0.002+c.wobble)*0.3;
+      c.wobble+=0.02;
+      // Remove if off-screen
+      if(c.x<-80||c.x>W+80){
+        c.alive=false;missed++;
+        toast('Crew member lost! 😬','#ff4444');
+      }
+      ctx.save();ctx.translate(c.x,c.y);
+      // Glow
+      ctx.beginPath();ctx.arc(0,0,c.r+8,0,Math.PI*2);
+      ctx.fillStyle=c.color+'22';ctx.fill();
+      // Body
+      ctx.beginPath();ctx.arc(0,0,c.r,0,Math.PI*2);
+      ctx.fillStyle=c.color+'33';ctx.strokeStyle=c.color;ctx.lineWidth=2;
+      ctx.fill();ctx.stroke();
+      ctx.font='22px serif';ctx.textAlign='center';ctx.fillText(c.emoji,0,8);
+      ctx.font='bold 9px Orbitron';ctx.fillStyle=c.color;ctx.fillText(c.feeling,0,c.r+16);
+      ctx.restore();
+    });
+
+    // Particles
+    particles=particles.filter(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.vy+=0.15;p.life--;
+      ctx.globalAlpha=p.life/p.max;ctx.fillStyle=p.color;
+      ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();
+      return p.life>0;
+    });
+    ctx.globalAlpha=1;
+
+    // Counter
+    ctx.font='bold 13px Orbitron';ctx.fillStyle='#ffd700';ctx.textAlign='left';
+    ctx.fillText(`CHECKED IN: ${caught}/6`,16,TOP+18);
+
+    animId=requestAnimationFrame(loop);
+  }
+  animId=requestAnimationFrame(loop);
+}
+
+// ════════════════════════════════════════════════════════════
+//  STAGE 2 — SIGNAL COLLECTOR (tap green facts, avoid red)
+// ════════════════════════════════════════════════════════════
+function stage2(){
+  const GY=H-48,TOP=44;
+  const FACTS=[
+    '3 cards blocked\n5+ days','WIP limit\nbreached x2','Cycle time\nspike: +40%','2 cards\ncompleted ✓','1 card\naged 8 days','Standup\n<15min ✓'];
+  const OPINIONS=[
+    'Team was\nlazy','Bad\ncommunication','Management\nis the problem','People\ndidnt care','Too much\npressure','No\nmotivation'];
+  let collected=0,wrong=0,signals=[];
+  let particles=[];
+
+  setInstr('TAP green FACTS ✓ — Avoid red OPINIONS ✗');
+  startTimer(28,()=>{
+    stopGame();
+    const pts=Math.max(0,collected*70-wrong*40);
+    const stars=collected>=5&&wrong===0?3:collected>=3?2:1;
+    stageComplete(pts,stars);
+  });
+
+  let lastSpawn=0;
+  function spawnSignal(){
+    if(signals.length>7)return;
+    const isFact=Math.random()<0.55;
+    const pool=isFact?FACTS:OPINIONS;
+    const text=pool[Math.floor(Math.random()*pool.length)];
+    const side=Math.random();
+    let x,y,vx,vy;
+    if(side<0.25){x=Math.random()*W;y=TOP+10;vx=(Math.random()-0.5)*1.2;vy=0.6+Math.random()*0.6;}
+    else if(side<0.5){x=W+20;y=TOP+Math.random()*(GY-TOP);vx=-(0.8+Math.random()*0.8);vy=(Math.random()-0.5)*0.5;}
+    else if(side<0.75){x=-20;y=TOP+Math.random()*(GY-TOP);vx=0.8+Math.random()*0.8;vy=(Math.random()-0.5)*0.5;}
+    else{x=Math.random()*W;y=GY+20;vx=(Math.random()-0.5)*1.2;vy=-(0.6+Math.random()*0.6);}
+    signals.push({x,y,vx,vy,text,isFact,r:36,life:220,max:220,pulse:0,caught:false});
+  }
+
+  function onTap(ex,ey){
+    if(!gameActive)return;
+    for(let s of signals){
+      if(s.caught)continue;
+      if(Math.sqrt((ex-s.x)**2+(ey-s.y)**2)<s.r+10){
+        s.caught=true;
+        if(s.isFact){collected++;toast('✓ FACT collected! +70',FACT_COL);}
+        else{wrong++;toast('✗ That\'s an opinion! -40','#ff4444');}
+        burst2(s.x,s.y,s.isFact?FACT_COL:'#ff4444');
+        updateHUD();
+        return;
+      }
+    }
+  }
+  const FACT_COL='#4ecdc4';
+  gc.addEventListener('click',e=>onTap(e.offsetX,e.offsetY));
+  gc.addEventListener('touchstart',e=>{e.preventDefault();const r=gc.getBoundingClientRect();onTap(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top);},{passive:false});
+
+  function burst2(x,y,color){
+    for(let i=0;i<10;i++)particles.push({x,y,vx:(Math.random()-0.5)*6,vy:(Math.random()-0.5)*6,color,life:35,max:35});
+  }
+
+  // Draw kanban board background (faint)
+  function drawBoard(){
+    const bx=W/2-120,by=TOP+20,bw=240,bh=Math.min(120,GY-TOP-40);
+    ctx.fillStyle='rgba(255,255,255,0.03)';ctx.fillRect(bx,by,bw,bh);
+    ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;ctx.strokeRect(bx,by,bw,bh);
+    ctx.fillStyle='rgba(255,255,255,0.06)';ctx.fillRect(bx+bw/3,by,1,bh);ctx.fillRect(bx+2*bw/3,by,1,bh);
+    ['TODO','IN PROG','DONE'].forEach((l,i)=>{
+      ctx.font='8px Orbitron';ctx.fillStyle='rgba(255,255,255,0.2)';ctx.textAlign='center';
+      ctx.fillText(l,bx+bw/6+i*(bw/3),by+14);
+    });
+    ctx.textAlign='left';
+  }
+
+  function loop(){
+    if(!gameActive)return;
+    ctx.fillStyle='#07071a';ctx.fillRect(0,0,W,H);
+    drawStars();drawBoard();
+
+    // Spawn
+    if(Date.now()-lastSpawn>900){spawnSignal();lastSpawn=Date.now();}
+
+    // Draw signals
+    signals=signals.filter(s=>{
+      if(s.caught)return false;
+      s.x+=s.vx;s.y+=s.vy;s.life--;s.pulse+=0.06;
+      if(s.x<-60||s.x>W+60||s.y<TOP-60||s.y>GY+60||s.life<=0)return false;
+      const col=s.isFact?FACT_COL:'#ff5566';
+      const alpha=Math.min(1,s.life/40);
+      // Glow
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r+6+Math.sin(s.pulse)*3,0,Math.PI*2);
+      ctx.fillStyle=col+(Math.floor(alpha*30).toString(16).padStart(2,'0'));ctx.fill();
+      // Circle
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=col+'28';ctx.strokeStyle=col;ctx.lineWidth=2;
+      ctx.globalAlpha=alpha;ctx.fill();ctx.stroke();
+      // Icon
+      ctx.font='16px serif';ctx.fillStyle='#fff';ctx.textAlign='center';
+      ctx.fillText(s.isFact?'📋':'💬',s.x,s.y-4);
+      // Text
+      ctx.font='bold 9px Exo 2';ctx.fillStyle=col;
+      const lines=s.text.split('\n');
+      lines.forEach((l,i)=>ctx.fillText(l,s.x,s.y+10+i*12));
+      ctx.globalAlpha=1;
+      return true;
+    });
+
+    // Particles
+    particles=particles.filter(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.life--;
+      ctx.globalAlpha=p.life/p.max;ctx.fillStyle=p.color;
+      ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();
+      return p.life>0;
+    });
+    ctx.globalAlpha=1;
+
+    // Counter
+    ctx.font='bold 12px Orbitron';ctx.textAlign='left';
+    ctx.fillStyle=FACT_COL;ctx.fillText(`FACTS: ${collected}`,16,TOP+18);
+    ctx.fillStyle='#ff5566';ctx.fillText(`WRONG: ${wrong}`,16,TOP+34);
+    ctx.textAlign='left';
+
+    animId=requestAnimationFrame(loop);
+  }
+  animId=requestAnimationFrame(loop);
+}
+
+// ════════════════════════════════════════════════════════════
+//  STAGE 3 — DRILL DOWN (tap to drill through layers)
+// ════════════════════════════════════════════════════════════
+function stage3(){
+  const cx=W/2, cy=H/2+10;
+  const LAYERS=[
+    {r:120,color:'#ff6b6b',label:'Surface',text:'Cards keep\ngetting blocked'},
+    {r:90,color:'#ff9f43',label:'Why #1',text:'Nobody\nescalates blockers'},
+    {r:62,color:'#ffd700',label:'Why #2',text:'No clear\nescalation policy'},
+    {r:38,color:'#6bcb77',label:'Why #3',text:'Process was\nnever defined'},
+    {r:18,color:'#4ecdc4',label:'ROOT CAUSE',text:'💡 FOUND IT!'}
+  ];
+  let currentLayer=0,drillProgress=0,drilling=false,done=false;
+  let particles=[];let ripples=[];
+  let taps=0;
+
+  setInstr('TAP repeatedly to drill down to the root cause!');
+
+  function onTap(ex,ey){
+    if(!gameActive||done)return;
+    const dx=ex-cx,dy=ey-cy;
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d<LAYERS[currentLayer].r+20){
+      drillProgress+=18;taps++;
+      ripples.push({x:ex,y:ey,r:4,max:40,life:40,color:LAYERS[currentLayer].color});
+      if(drillProgress>=100){
+        drillProgress=0;
+        if(currentLayer<LAYERS.length-1){
+          particles.push(...Array.from({length:14},()=>({x:cx,y:cy,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.5)*5,color:LAYERS[currentLayer].color,life:35,max:35})));
+          toast(`Why? Deeper! Layer ${currentLayer+2}...`,LAYERS[currentLayer+1].color);
+          currentLayer++;
+        } else {
+          done=true;
+          particles.push(...Array.from({length:30},()=>({x:cx,y:cy,vx:(Math.random()-0.5)*8,vy:(Math.random()-0.5)*8-3,color:'#ffd700',life:60,max:60})));
+          toast('ROOT CAUSE FOUND! 🎯','#ffd700');
+          setTimeout(()=>stageComplete(300+Math.max(0,(6-currentLayer)*30),3),1200);
+        }
+      }
+    }
+  }
+  gc.addEventListener('click',e=>onTap(e.offsetX,e.offsetY));
+  gc.addEventListener('touchstart',e=>{e.preventDefault();const r=gc.getBoundingClientRect();onTap(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top);},{passive:false});
+
+  function loop(){
+    if(!gameActive)return;
+    ctx.fillStyle='#07071a';ctx.fillRect(0,0,W,H);
+    drawStars();
+
+    // Title
+    ctx.font='bold 11px Orbitron';ctx.fillStyle='rgba(255,255,255,0.4)';ctx.textAlign='center';
+    ctx.fillText('5 WHYS — DRILL TO THE ROOT CAUSE',W/2,TOP+20);
+
+    // Draw layers (outer to inner)
+    for(let i=LAYERS.length-1;i>=0;i--){
+      const l=LAYERS[i];
+      const isActive=i===currentLayer;
+      const isDone=i<currentLayer;
+      const alpha=isDone?0.25:1;
+      ctx.globalAlpha=alpha;
+      // Glow for active
+      if(isActive){
+        ctx.beginPath();ctx.arc(cx,cy,l.r+8+Math.sin(Date.now()*0.004)*3,0,Math.PI*2);
+        ctx.fillStyle=l.color+'22';ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(cx,cy,l.r,0,Math.PI*2);
+      ctx.fillStyle=l.color+(isDone?'15':'28');
+      ctx.strokeStyle=l.color;ctx.lineWidth=isActive?2.5:1.5;
+      ctx.fill();ctx.stroke();
+
+      if(!isDone){
+        ctx.font=`bold ${Math.max(8,l.r/5)}px Orbitron`;ctx.fillStyle=l.color;ctx.textAlign='center';
+        ctx.fillText(l.label,cx,cy-l.r/2+8);
+        ctx.font=`${Math.max(8,l.r/6.5)}px Exo 2`;ctx.fillStyle='rgba(255,255,255,0.7)';
+        const lines=l.text.split('\n');
+        lines.forEach((ln,j)=>ctx.fillText(ln,cx,cy+l.r/4+j*14));
+      }
+      ctx.globalAlpha=1;
+    }
+
+    // Drill progress bar
+    if(!done){
+      const bw=140,bh=12,bx=cx-bw/2,by=cy+LAYERS[currentLayer].r+20;
+      ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fillRect(bx,by,bw,bh);
+      ctx.fillStyle=LAYERS[currentLayer].color;ctx.fillRect(bx,by,bw*drillProgress/100,bh);
+      ctx.font='9px Orbitron';ctx.fillStyle='rgba(255,255,255,0.5)';ctx.textAlign='center';
+      ctx.fillText('TAP TO DRILL',cx,by+bh+14);
+    }
+
+    // Ripples
+    ripples=ripples.filter(r=>{
+      r.r+=2;r.life--;ctx.globalAlpha=r.life/r.max;
+      ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
+      ctx.strokeStyle=r.color;ctx.lineWidth=1;ctx.stroke();
+      return r.life>0;
+    });
+
+    // Particles
+    particles=particles.filter(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.vy+=0.15;p.life--;
+      ctx.globalAlpha=p.life/p.max;ctx.fillStyle=p.color;
+      ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();
+      return p.life>0;
+    });
+    ctx.globalAlpha=1;
+    ctx.textAlign='left';
+    animId=requestAnimationFrame(loop);
+  }
+  const TOP=44;
+  animId=requestAnimationFrame(loop);
+}
+
+// ════════════════════════════════════════════════════════════
+//  STAGE 4 — AIM & FIRE (one shot, choose wisely)
+// ════════════════════════════════════════════════════════════
+function stage4(){
+  const GY=H-48,TOP=44,cx=W/2,cy=H/2+20;
+  const ACTIONS=[
+    {text:'Create blocker\npolicy',impact:4,owner:'Tom',color:'#6bcb77'},
+    {text:'"Improve\ncommunication"',impact:1,owner:'Everyone?',color:'#ff6b6b'},
+    {text:'Weekly retro\nreview',impact:3,owner:'Priya',color:'#ffd700'},
+    {text:'"Work harder\nnext sprint"',impact:0,owner:'No one',color:'#ff4444'},
+    {text:'Refine stories\nbefore sprint',impact:3,owner:'ABA',color:'#4ecdc4'},
+  ];
+  let angle=0,fired=false,beam=null,chosen=null;
+  let orbitR=Math.min(W,GY-TOP)*0.32;
+
+  setInstr('Watch carefully — TAP to fire the repair beam at ONE action!');
+
+  function onTap(ex,ey){
+    if(!gameActive||fired)return;
+    fired=true;
+    // Find which action is being aimed at
+    const ang=angle%(Math.PI*2);
+    let best=0,bestDist=9999;
+    ACTIONS.forEach((a,i)=>{
+      const aang=(i/ACTIONS.length)*Math.PI*2;
+      let diff=Math.abs(ang-aang)%(Math.PI*2);
+      if(diff>Math.PI)diff=Math.PI*2-diff;
+      if(diff<bestDist){bestDist=diff;best=i;}
+    });
+    chosen=ACTIONS[best];
+    beam={x:cx,y:cy,tx:cx+Math.cos((best/ACTIONS.length)*Math.PI*2-Math.PI/2)*orbitR,
+          ty:cy+Math.sin((best/ACTIONS.length)*Math.PI*2-Math.PI/2)*orbitR,progress:0};
+
+    setTimeout(()=>{
+      const pts=chosen.impact*70+(chosen.impact>=3?80:0);
+      const stars=chosen.impact>=4?3:chosen.impact>=3?2:1;
+      if(chosen.impact<2)toast(`"${chosen.text.replace('\n',' ')}" — not specific enough!`,'#ff4444');
+      else if(chosen.impact>=4)toast(`PERFECT CHOICE! ${chosen.owner} owns it! 🎯`,'#6bcb77');
+      else toast(`Good pick! ${chosen.owner} owns it.`,'#ffd700');
+      stageComplete(pts,stars);
+    },1200);
+  }
+  gc.addEventListener('click',onTap);
+  gc.addEventListener('touchstart',e=>{e.preventDefault();const r=gc.getBoundingClientRect();onTap(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top);},{passive:false});
+
+  function loop(){
+    if(!gameActive)return;
+    ctx.fillStyle='#07071a';ctx.fillRect(0,0,W,H);
+    drawStars();
+
+    // Orbit ring
+    ctx.beginPath();ctx.arc(cx,cy,orbitR,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;ctx.stroke();
+
+    // Satellite in center
+    ctx.font='32px serif';ctx.textAlign='center';ctx.fillText('🛸',cx,cy+12);
+    ctx.font='9px Orbitron';ctx.fillStyle='rgba(255,255,255,0.3)';ctx.fillText('SATELLITE',cx,cy+28);
+
+    // Spinning actions
+    if(!fired)angle+=0.012;
+    ACTIONS.forEach((a,i)=>{
+      const aang=(i/ACTIONS.length)*Math.PI*2+angle;
+      const ax=cx+Math.cos(aang)*orbitR;
+      const ay=cy+Math.sin(aang)*orbitR;
+      const isChosen=fired&&a===chosen;
+      // Card
+      const cw=100,ch=52;
+      ctx.save();ctx.translate(ax,ay);
+      ctx.fillStyle=isChosen?a.color+'44':a.color+'18';
+      ctx.strokeStyle=isChosen?a.color:(a.impact>=3?a.color+'66':'rgba(255,255,255,0.15)');
+      ctx.lineWidth=isChosen?2.5:1;
+      roundRect(ctx,-cw/2,-ch/2,cw,ch,8);ctx.fill();ctx.stroke();
+      ctx.font=`bold ${Math.min(11,9+a.impact)}px Exo 2`;ctx.fillStyle='#fff';ctx.textAlign='center';
+      const lines=a.text.split('\n');
+      lines.forEach((l,j)=>ctx.fillText(l,0,-4+j*14));
+      // Impact stars
+      ctx.font='10px serif';ctx.fillText('⭐'.repeat(a.impact).slice(0,4),0,ch/2-6);
+      ctx.restore();
+    });
+
+    // Aim indicator (spinning line from center)
+    if(!fired){
+      const aimAng=angle;
+      ctx.beginPath();ctx.moveTo(cx,cy);
+      ctx.lineTo(cx+Math.cos(aimAng)*orbitR,cy+Math.sin(aimAng)*orbitR);
+      ctx.strokeStyle='rgba(255,215,0,0.5)';ctx.lineWidth=1.5;ctx.setLineDash([6,6]);ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Beam
+    if(beam){
+      beam.progress=Math.min(1,beam.progress+0.06);
+      const bx=cx+(beam.tx-cx)*beam.progress;
+      const by=cy+(beam.ty-cy)*beam.progress;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(bx,by);
+      ctx.strokeStyle='#6bcb77';ctx.lineWidth=3;ctx.shadowBlur=10;ctx.shadowColor='#6bcb77';
+      ctx.stroke();ctx.shadowBlur=0;
+    }
+
+    // HUD text
+    ctx.font='bold 11px Orbitron';ctx.fillStyle='rgba(255,215,0,0.7)';ctx.textAlign='center';
+    ctx.fillText(fired?'BEAM FIRED!':'TAP TO FIRE — ONE SHOT!',W/2,TOP+20);
+    if(!fired){ctx.font='10px Exo 2';ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fillText('High impact actions glow brighter ⭐',W/2,TOP+36);}
+    ctx.textAlign='left';
+    animId=requestAnimationFrame(loop);
+  }
+  animId=requestAnimationFrame(loop);
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);ctx.lineTo(x+r,y+h);
+  ctx.arcTo(x,y+h,x,y+h-r,r);ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();
+}
+
+// ════════════════════════════════════════════════════════════
+//  STAGE 5 — CREW HOME (match crew to feeling words)
+// ════════════════════════════════════════════════════════════
+function stage5(){
+  const GY=H-48,TOP=44;
+  const PAIRS=[
+    {emoji:'😊',name:'Priya',word:'Optimistic',color:'#c77dff'},
+    {emoji:'😌',name:'Tom',word:'Lighter',color:'#4ecdc4'},
+    {emoji:'💪',name:'Marcus',word:'Committed',color:'#6bcb77'},
+    {emoji:'✨',name:'Leila',word:'Energised',color:'#ffd700'},
+  ];
+  let crew=[], words=[], matched=0, selected=null, particles=[];
+
+  // Layout crew on left, words on right (or scattered)
+  const usableH=GY-TOP-20;
+  PAIRS.forEach((p,i)=>{
+    const yy=TOP+40+i*(usableH/4.5);
+    crew.push({...p,x:W*0.22,y:yy,r:26,matched:false,pulse:Math.random()*Math.PI*2,selected:false});
+    words.push({word:p.word,color:p.color,emoji:p.emoji,x:W*0.78,y:yy+Math.random()*30-15,r:26,matched:false});
+  });
+  // Shuffle words
+  for(let i=words.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[words[i],words[j]]=[words[j],words[i]];}
+
+  setInstr('TAP a crew member → TAP their check-out word!');
+
+  function onTap(ex,ey){
+    if(!gameActive)return;
+    // Check crew
+    for(let c of crew){
+      if(c.matched)continue;
+      if(Math.sqrt((ex-c.x)**2+(ey-c.y)**2)<c.r+12){
+        crew.forEach(cc=>cc.selected=false);
+        c.selected=!c.selected;
+        selected=c.selected?c:null;
+        return;
+      }
+    }
+    // Check words
+    if(selected){
+      for(let w of words){
+        if(w.matched)continue;
+        if(Math.sqrt((ex-w.x)**2+(ey-w.y)**2)<w.r+16){
+          if(w.word===selected.word){
+            // Match!
+            selected.matched=true;w.matched=true;
+            for(let i=0;i<16;i++)particles.push({x:w.x,y:w.y,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.5)*5-1,color:w.color,life:45,max:45});
+            toast(`${selected.name}: "${w.word}" — check-out complete! ✓`,w.color);
+            matched++;selected=null;crew.forEach(cc=>cc.selected=false);
+            if(matched>=PAIRS.length){
+              setTimeout(()=>stageComplete(400,3),600);
+            }
+          } else {
+            // Wrong
+            toast('That\'s not quite the right word for them!','#ff6b6b');
+            crew.forEach(cc=>cc.selected=false);selected=null;
+          }
+          return;
+        }
+      }
+    }
+  }
+  gc.addEventListener('click',e=>onTap(e.offsetX,e.offsetY));
+  gc.addEventListener('touchstart',e=>{e.preventDefault();const r=gc.getBoundingClientRect();onTap(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top);},{passive:false});
+
+  // Station (target on right)
+  function drawStation(x,y){
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle='#334566';ctx.fillRect(-25,-15,50,30);
+    ctx.fillStyle='#556';ctx.fillRect(-35,-8,12,16);ctx.fillRect(23,-8,12,16);
+    ctx.fillStyle='#4488cc';ctx.fillRect(-40,-4,10,8);ctx.fillRect(30,-4,10,8);
+    ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fillStyle='#6bcb77';ctx.fill();
+    ctx.restore();
+  }
+
+  function loop(){
+    if(!gameActive)return;
+    ctx.fillStyle='#07071a';ctx.fillRect(0,0,W,H);
+    drawStars();
+
+    const t=Date.now()*0.002;
+
+    // Labels
+    ctx.font='9px Orbitron';ctx.textAlign='center';
+    ctx.fillStyle='rgba(200,180,255,0.4)';ctx.fillText('CREW',W*0.22,TOP+18);
+    ctx.fillStyle='rgba(100,220,255,0.4)';ctx.fillText('WORDS',W*0.78,TOP+18);
+    // Divider
+    ctx.beginPath();ctx.moveTo(W/2,TOP+24);ctx.lineTo(W/2,GY-10);
+    ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;ctx.stroke();
+
+    // Crew
+    crew.forEach(c=>{
+      if(c.matched){
+        ctx.globalAlpha=0.3;
+      }
+      c.pulse+=0.03;
+      // Connector line if selected
+      if(c.selected&&!c.matched){
+        ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(W/2,c.y);
+        ctx.strokeStyle=c.color+'44';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
+      }
+      // Glow if selected
+      if(c.selected){
+        ctx.beginPath();ctx.arc(c.x,c.y,c.r+10+Math.sin(t*3)*3,0,Math.PI*2);
+        ctx.fillStyle=c.color+'33';ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(c.x,c.y+Math.sin(c.pulse)*3,c.r,0,Math.PI*2);
+      ctx.fillStyle=c.color+(c.matched?'15':'25');
+      ctx.strokeStyle=c.selected?c.color:c.color+'77';
+      ctx.lineWidth=c.selected?2.5:1.5;ctx.fill();ctx.stroke();
+      ctx.font='20px serif';ctx.fillStyle='#fff';ctx.textAlign='center';
+      ctx.fillText(c.emoji,c.x,c.y+Math.sin(c.pulse)*3+7);
+      ctx.font='bold 9px Orbitron';ctx.fillStyle=c.color;
+      ctx.fillText(c.name,c.x,c.y+Math.sin(c.pulse)*3+c.r+14);
+      ctx.globalAlpha=1;
+    });
+
+    // Words
+    words.forEach(w=>{
+      if(w.matched)return;
+      w.bob=(w.bob||0)+0.025;
+      const wy=w.y+Math.sin(w.bob)*4;
+      ctx.beginPath();ctx.arc(w.x,wy,w.r,0,Math.PI*2);
+      ctx.fillStyle=w.color+'22';ctx.strokeStyle=w.color+'88';ctx.lineWidth=1.5;
+      ctx.fill();ctx.stroke();
+      ctx.font='bold 11px Exo 2';ctx.fillStyle=w.color;ctx.textAlign='center';
+      ctx.fillText(w.word,w.x,wy+4);
+    });
+
+    // Particles
+    particles=particles.filter(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.vy+=0.1;p.life--;
+      ctx.globalAlpha=p.life/p.max;ctx.fillStyle=p.color;
+      ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();
+      return p.life>0;
+    });
+    ctx.globalAlpha=1;
+
+    // Counter
+    ctx.font='bold 11px Orbitron';ctx.fillStyle='#c77dff';ctx.textAlign='left';
+    ctx.fillText(`CHECKED OUT: ${matched}/${PAIRS.length}`,16,TOP+18);
+    ctx.textAlign='left';
+    animId=requestAnimationFrame(loop);
+  }
+  animId=requestAnimationFrame(loop);
+}
+
+// ════════════════════════════════════════════════════════════
+//  FINAL
+// ════════════════════════════════════════════════════════════
+function showFinal(){
+  stopGame();
+  document.getElementById('final-score').textContent=G.score;
+  const COLORS=['#ff6b8a','#4ecdc4','#ffd700','#6bcb77','#c77dff'];
+  const recap=document.getElementById('final-recap');
+  recap.innerHTML=STAGE_DEF.map((s,i)=>`
+    <div class="recap-row">
+      <div class="recap-dot" style="background:${COLORS[i]};"></div>
+      <div class="recap-text"><strong style="color:${COLORS[i]};">${s.title}</strong><br>${['Catch every voice early','Facts from the board, not opinions','Ask why one more time','One action, one owner','The close makes the next retro possible'][i]}</div>
+      <div class="recap-pts">${G.stageScores[i]||0}</div>
+    </div>`).join('');
+  const msgs=['A retro that starts safely ends honestly. Set the stage — every time.','Your Kanban board IS your data. Walk in with facts already identified.','The real root cause is always one "why" deeper than where people want to stop.','One owned action beats ten forgotten commitments. Name the person. Name the date.','How the team leaves determines if they\'ll come back honestly next time.'];
+  document.getElementById('final-message').textContent=msgs[Math.floor(Math.random()*msgs.length)];
+  saveScore();
+  confetti();
+  showOv('ov-final');
+}
+
+function saveScore(){
+  scores.push({name:G.name,team:G.team,score:G.score});
+  scores.sort((a,b)=>b.score-a.score);scores=scores.slice(0,12);
+  try{localStorage.setItem('rmScores',JSON.stringify(scores));}catch(e){}
+}
+
+function showLB(){
+  const a=document.getElementById('lb-area');
+  a.style.display=a.style.display==='none'?'block':'none';
+  if(a.style.display==='block'){
+    a.innerHTML=`<div style="font-size:10px;letter-spacing:2px;color:#8899cc;font-family:Orbitron,monospace;margin-bottom:8px;">LEADERBOARD</div>`
+      +(scores.length?scores.slice(0,10).map((s,i)=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.07);font-size:13px;font-family:Exo 2,sans-serif;color:${s.name===G.name?'#ffd700':'#aac'};">
+        <span>${i+1}. ${s.name} <span style="color:#446;font-size:11px;">· ${s.team}</span></span>
+        <span style="font-family:Orbitron,monospace;">${s.score}</span></div>`).join('')
+      :'<div style="color:#446;font-size:12px;">No scores yet.</div>');
+  }
+}
+
+function playAgain(){
+  G={...G,stage:0,score:0,stageScores:[],stageStars:[]};
+  stopGame();showOv('ov-title');
+}
+
+// ════════════════════════════════════════════════════════════
+//  CONFETTI
+// ════════════════════════════════════════════════════════════
+function confetti(){
+  const pieces=Array.from({length:120},()=>({x:Math.random()*W,y:-20,r:Math.random()*6+3,color:['#ffd700','#6bcb77','#4ecdc4','#ff6b8a','#c77dff','#fff'][Math.floor(Math.random()*6)],vx:(Math.random()-0.5)*4,vy:Math.random()*3+2,rot:Math.random()*360,rv:(Math.random()-0.5)*8,life:280}));
+  (function draw(){
+    ctx.clearRect(0,0,W,H);ctx.fillStyle='#07071a';ctx.fillRect(0,0,W,H);drawStars();
+    let any=false;
+    pieces.forEach(p=>{if(p.life<=0)return;any=true;p.x+=p.vx;p.y+=p.vy;p.rot+=p.rv;p.life--;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);ctx.globalAlpha=Math.min(1,p.life/50);
+      ctx.fillStyle=p.color;ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);ctx.restore();});
+    ctx.globalAlpha=1;
+    if(any)requestAnimationFrame(draw);
+  })();
+}
+
+// Idle stars loop before game starts
+(function idle(){
+  ctx.fillStyle='#07071a';ctx.fillRect(0,0,W,H);drawStars();
+  if(!gameActive)requestAnimationFrame(idle);
+})();
+</script>
+</body>
+</html>
